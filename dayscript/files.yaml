@@ -39,11 +39,23 @@ flow:
       script: "String(document.querySelector('.cm-content').textContent.includes('After the blue hour') && document.getElementById('syntax').value==='markdown')"
       text: "true"
       timeout_secs: 15
+  # Windows checkouts can already use CRLF. Always make a real edit and
+  # remember the expected setting for the on-disk check after reopening.
   - web_eval:
       id: editor
       script: |
-        const end=document.getElementById('line_ending');end.value='crlf';end.dispatchEvent(new Event('change'));
-        document.querySelector('.tabs .selected [data-action=close]').click();'ok'
+        const end=document.getElementById('line_ending');
+        end.dataset.expectedEnding=end.value==='crlf'?'lf':'crlf';
+        end.value=end.dataset.expectedEnding;
+        end.dispatchEvent(new Event('change'));'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(!!document.querySelector('.tabs .selected .dot'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.tabs .selected [data-action=close]').click();'ok'"
       text: "ok"
   - web_eval:
       id: editor
@@ -55,6 +67,32 @@ flow:
       text: "ok"
   - web_eval:
       id: editor
-      script: "String(document.querySelector('header').getAttribute('aria-busy')==='false' && !document.querySelector('.tabs .dot') && document.getElementById('line_ending').value==='crlf')"
+      script: |
+        String(document.querySelector('header').getAttribute('aria-busy')==='false' &&
+          document.querySelector('.tabs .selected span').textContent==='day-editor-sample.md' &&
+          !document.querySelector('.tabs .dot'))
+      text: "true"
+      timeout_secs: 15
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.tabs .selected [data-action=close]').click();'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "document.querySelectorAll('.tabs .doc').length"
+      text: "2"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=open]').click();'ok'"
+      text: "ok"
+  - assert_presented: {}
+  - respond: {path: day-editor-sample.md}
+  - web_eval:
+      id: editor
+      script: |
+        const end=document.getElementById('line_ending');
+        String(document.querySelector('.tabs .selected span').textContent==='day-editor-sample.md' &&
+          document.querySelector('.cm-content').textContent.includes('After the blue hour') &&
+          end.value===end.dataset.expectedEnding && !document.querySelector('.tabs .selected .dot'))
       text: "true"
       timeout_secs: 15
