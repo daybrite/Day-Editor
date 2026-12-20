@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 const LIMIT: usize = 32 * 1024 * 1024;
+pub const PACKAGES: &str = "editor.extensions.v1";
 pub const RECOVERY: &str = "editor.recovery.v1";
 const DESKTOP: bool = cfg!(any(
     target_os = "macos",
@@ -60,12 +61,24 @@ pub struct Files {
     recent: Vec<FileUrl>,
     save: Transfer,
     recovery: Transfer,
+    packages: Transfer,
 }
 
 impl Files {
     pub fn receive(&mut self, block: WebChunk) -> Result<(), String> {
         match block.method.as_str() {
             "save" => self.save.push(block, LIMIT),
+            "packages" => {
+                self.packages.push(block, 2 * 1024 * 1024)?;
+                if self.packages.done {
+                    let bytes = std::mem::take(&mut self.packages.bytes);
+                    let value = String::from_utf8(bytes).map_err(|_| "Invalid")?;
+                    if !day::prefs::set(PACKAGES, &value) {
+                        return Err("Storage".into());
+                    }
+                }
+                Ok(())
+            }
             "recovery" => {
                 self.recovery.push(block, 256 * 1024)?;
                 if self.recovery.done {
@@ -223,6 +236,20 @@ pub async fn handle(
     input: Value,
 ) -> Reply {
     match method {
+        "import" => {
+            if let Some(file) = open_files().await.into_iter().next() {
+                let name = file.file_name().ok_or("Invalid")?;
+                let bytes = file
+                    .read_limited(1024 * 1024)
+                    .await
+                    .map_err(|_| "Invalid")?;
+                channel
+                    .send_bytes("import", &bytes)
+                    .await
+                    .map_err(|_| "Invalid")?;
+                return Ok(json!(name));
+            }
+        }
         "open" => {
             for file in open_files().await {
                 open(channel, files, file).await?;

@@ -76,6 +76,7 @@ fn bootstrap() -> String {
         }};
     }
     let config = json!({
+        "extensionApi":day_piece_document_editor::EXTENSION_API_VERSION,
         "labels":labels::labels(), "css":asset!(workspace_css),
         "icons":serde_json::from_str::<Value>(&asset!(icons_json)).expect("icon paths"),
         "examples":[
@@ -164,8 +165,15 @@ pub fn root() -> impl Piece {
             let generation = c.generation();
             let settings =
                 day::prefs::get(SETTINGS).and_then(|s| serde_json::from_str::<Value>(&s).ok());
+            let catalog = day::resource(res::assets::extensions_zip).expect("extension catalog");
+            let installed = day::prefs::get(files::PACKAGES).unwrap_or_default();
             if js.eval(bootstrap()).await.as_deref() != Ok("true")
                 || c.generation() != generation
+                || c.send_bytes("catalog", catalog.as_slice()).await.is_err()
+                || (!installed.is_empty()
+                    && c.send_bytes("installed", installed.as_bytes())
+                        .await
+                        .is_err())
                 || c.send("start", settings).await.is_err()
             {
                 let _ = alert(res::str::unavailable()).await;

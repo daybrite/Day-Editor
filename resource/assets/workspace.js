@@ -1,6 +1,7 @@
 // Copyright © The Daybrite Project, SPDX-License-Identifier: MPL-2.0
 // Runs once, in the bundled editor site. Never interpret document text as markup.
 'use strict'
+if(window.dayEditor?.extensionApi!==config.extensionApi)return false
 const {labels:L,icons,examples,css} = config
 const ch = window.dayChannel
 const style = document.createElement('style')
@@ -30,7 +31,7 @@ function label(el,text) {
 }
 function button(key, fn, text, glyph=key) {
   const b=node('button',text?'with-label':'icon')
-  label(b,L[key] || text)
+  label(b,text?.trim() || L[key])
   if (icons[glyph]) b.append(icon(glyph))
   if (text) b.append(node('span','',text))
   b.dataset.action=key
@@ -48,16 +49,11 @@ function select(key,choices,value,change) {
   const el=label(node('select'),L[key])
   el.id=key
   if(key.startsWith("mobile_")) label(el,L[key==="mobile_encoding"?"encoding":"line_ending"])
-  let group=el
   for(const item of choices) {
-    if(key==='syntax' && item==='javascript') {
-      group=node('optgroup')
-      group.label=L.source_files
-      el.append(group)
-    }
-    const opt=node('option','',item==='go'?L.go_lang:L[item]||String(item))
+    const title=key==='appearance'?themeName(item):L[item]||String(item)
+    const opt=node('option','',title)
     opt.value=item
-    group.append(opt)
+    el.append(opt)
   }
   el.value=value
   el.onchange=()=>change(el.value)
@@ -96,14 +92,13 @@ shade.onclick=()=>root.classList.remove('drawer')
 let prefs, docs=[], current, closed, recent=[], serial=0, captureTimer, refreshTimer, noticeTimer
 let working=null, panel='', confirmAction, lastTitle='', recoveryQueue=Promise.resolve()
 let dark=config.dark
-const themes=['system','daylight','midnight','sepia','forest']
+const registry=new dayEditor.ExtensionRegistry()
+const catalog=Symbol()
+const languageName=key=>key==='plain'?L.plain:key==='markdown'?L.markdown:registry.languages.get(key)?.label
+const themeName=key=>['system','daylight','midnight','forest','sepia'].includes(key)?L[key]:registry.themes.get(key)?.label
+document.addEventListener('day-syntax-error',()=>notify('syntax_error'))
 const defaults=()=>({theme:'system',size:15,indent:4,numbers:true,font:'mono',words:'',colors:{},modes:{},sidebar:true})
-const extensions={plain:'txt',markdown:'md markdown mdown',javascript:'js mjs cjs jsx',typescript:'ts tsx',html:'html htm',
-  css:'css',json:'json geojson',rust:'rs',python:'py',yaml:'yml yaml',xml:'xml svg',sql:'sql',go:'go',java:'java',cpp:'cpp c h cc hpp'}
-function language(name) {
-  const suffix=name.toLowerCase().split('.').pop()
-  return Object.keys(extensions).find(k=>extensions[k].split(' ').includes(suffix)) || 'plain'
-}
+function language(name) { return registry.detect(name) }
 function glyph(d) { return ['markdown','json','plain'].includes(d.lang) ? d.lang : 'code' }
 function notify(key) {
   clearTimeout(noticeTimer)
@@ -119,15 +114,9 @@ function options(d) {
 }
 function appearance() {
   const theme=prefs.theme==='system'?(dark?'midnight':'daylight'):prefs.theme
-  root.classList.toggle('dark',theme==='midnight'||theme==='forest')
-  root.dataset.theme=theme
+  registry.appearance(theme,dark,prefs.colors[theme])
   root.dataset.font=prefs.font
   root.style.setProperty('--font-size',prefs.size+'px')
-  for (const prop of ['keyword','string','highlight']) {
-    const color=prefs.colors[theme]?.[prop]
-    if(/^#[0-9a-f]{6}$/i.test(color)) root.style.setProperty('--'+prop,color)
-    else root.style.removeProperty('--'+prop)
-  }
   root.classList.toggle('collapsed',!prefs.sidebar)
 }
 function configure() {
@@ -150,7 +139,7 @@ const cm=dayEditor.create(main,(state,changed)=>{
     recoverSoon()
   }
   status()
-})
+},registry)
 const view=cm.view
 function refreshDirty(d) {
   const before=d.dirty
@@ -225,7 +214,8 @@ function list() {
 }
 const locationButton=button('go_to',null,' '), stats=node('span','stats')
 const spell=button('spelling'),wrap=button('wrap')
-const syntax=select('syntax',Object.keys(extensions),'plain',v=>{
+const syntax=select('syntax',[],'plain',v=>{
+  current.manual=true
   current.lang=v
   root.dataset.language=v
   configure()
@@ -444,6 +434,171 @@ function showPanel(key) {
   fly.append(title)
   return true
 }
+// Loaded packs, including the built-in catalog, follow the same data-only path.
+const installed=new Map()
+let modifying=false
+function encode(bytes) {
+  let data=''
+  for(let n=0;n<bytes.length;n+=16384)data+=String.fromCharCode(...bytes.subarray(n,n+16384))
+  return btoa(data)
+}
+function restorePackages(bytes) {
+  try {
+    for(const {name,encoded,enabled} of JSON.parse(new TextDecoder().decode(bytes))) {
+      try {
+        registry.register(name,Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)))
+        registry.enable(name,enabled)
+        installed.set(name,{name,encoded,enabled})
+      } catch {notify('extension_error')}
+    }
+  } catch {notify('storage_error')}
+}
+async function changePacks(next,commit,rollback=()=>{}) {
+  if(modifying)return
+  modifying=true
+  try {
+    const bytes=new TextEncoder().encode(JSON.stringify(next))
+    if(bytes.length>2097152)throw Error('Storage')
+    await ch.sendBytes('packages',bytes)
+    commit()
+    refreshExtensions()
+  } catch {
+    rollback()
+    notify('storage_error')
+  } finally {
+    modifying=false
+    if(panel==='extensions'){hidePanel();extensionPanel()}
+  }
+}
+async function install(name,bytes) {
+  if(modifying)return
+  try {
+    if(!name || bytes.length>1048576)throw Error('Limit')
+    const pack=registry.register(name,bytes)
+    // Activate only after the host acknowledges durable storage.
+    registry.enable(name,false)
+    const entry={name,encoded:encode(bytes),enabled:true}
+    await changePacks([...installed.values(),entry],()=>{
+      installed.set(name,entry)
+      registry.enable(name,true)
+      if(pack.themes.size===1)prefs.theme=pack.themes.keys().next().value
+    },()=>registry.remove(name))
+  } catch {notify('extension_error')}
+}
+async function importPack() {
+  if(config.web) {
+    const picker=node('input')
+    picker.type='file'
+    picker.onchange=async()=>{
+      try {
+        const file=picker.files[0]
+        if(!file||file.size>1048576)throw Error('Limit')
+        await install(file.name,new Uint8Array(await file.arrayBuffer()))
+      } catch {notify('extension_error')}
+    }
+    picker.hidden=true
+    picker.oncancel=()=>picker.remove()
+    picker.addEventListener('change',()=>picker.remove(),{once:true})
+    document.body.append(picker)
+    picker.click()
+  } else {
+    if(working)return
+    const finish=startIO()
+    try {
+      const name=await ch.request('import',null,{timeout:600000})
+      if(name)await install(name,inbound.get('import').bytes)
+    } catch {notify('extension_error')}
+    finally {inbound.delete('import');finish()}
+  }
+}
+function refreshExtensions() {
+  syntax.replaceChildren()
+  for(const key of ['plain',...registry.languages.keys()]) {
+    const opt=node('option','',languageName(key))
+    opt.value=key
+    syntax.append(opt)
+  }
+  for(const d of docs) {
+    if(!registry.languages.has(d.lang) && d.lang!=='plain')d.lang=language(d.name)
+    else if(!d.manual && d.lang==='plain')d.lang=language(d.name)
+  }
+  if(!registry.themes.has(prefs.theme))prefs.theme='system'
+  if(current){
+    root.dataset.language=current.lang
+    configure()
+    analyze()
+    list()
+  }
+}
+function extensionPanel() {
+  if(!showPanel('extensions'))return
+  const add=button('install_extension',importPack,L.install_extension,'open')
+  add.disabled=modifying
+  fly.append(add,node('p','hint',L.extension_hint))
+  if(installed.size)fly.append(section('installed'))
+  for(const {name,enabled} of installed.values()) {
+    const group=node('div','pack')
+    const row=node('div','row')
+    const toggle=label(node('input'),L.extension_enabled+' · '+name)
+    toggle.type='checkbox'
+    toggle.checked=enabled
+    toggle.disabled=modifying
+    toggle.onchange=()=>changePacks([...installed.values()].map(p=>p.name===name?{...p,enabled:!enabled}:p),()=>{
+      registry.enable(name,!enabled)
+      installed.get(name).enabled=!enabled
+    })
+    const remove=button('remove_extension',async()=>{
+      if(await choice('remove_extension',name,['cancel','remove_extension'])==='remove_extension') {
+        await changePacks([...installed.values()].filter(p=>p.name!==name),()=>{
+          registry.remove(name);installed.delete(name)
+        })
+      }
+      extensionPanel()
+    },L.remove_extension,null)
+    label(remove,L.remove_extension+' · '+name)
+    remove.disabled=modifying
+    row.append(toggle,remove)
+    group.append(node('strong','',name),row)
+    fly.append(group)
+  }
+  const filter=input('filter')
+  const results=node('div','results')
+  fly.append(filter,results)
+  const search=()=>{
+    results.replaceChildren()
+    for(const kind of ['themes','languages']) {
+      const theme=kind==='themes'
+      const display=theme?themeName:languageName
+      const query=filter.value.trim().toLowerCase()
+      const choices=[...registry[kind].values()].filter(d=>
+        [display(d.id),d.id,...d.extensions||[],...d.filenames||[]].join(' ').toLowerCase().includes(query))
+      if(!choices.length)continue
+      results.append(section(kind))
+      for(const item of choices) {
+        const el=button(kind,()=>{
+          if(theme){prefs.theme=item.id;configure()}
+          else {syntax.value=item.id;syntax.onchange()}
+          for(const option of results.querySelectorAll('button[data-action="'+kind+'"]'))
+            option.setAttribute('aria-pressed',option===el)
+          el.focus({preventScroll:true})
+        },display(item.id),theme?null:'code')
+        el.setAttribute('aria-pressed',item.id===(theme?root.dataset.theme:current.lang))
+        if(theme) {
+          const swatch=node('i','swatch')
+          swatch.style.background=item.colors['editor.background']||'var(--paper)'
+          swatch.style.borderColor=item.colors['editor.foreground']||'var(--ink)'
+          el.prepend(swatch)
+        } else el.append(node('small','',item.extensions.slice(0,3).join(' ')))
+        results.append(el)
+      }
+    }
+  }
+  filter.oninput=search
+  search()
+  add.focus({preventScroll:true})
+}
+
+
 function settings() {
   if(!showPanel('settings'))return
   function row(key,control) {
@@ -457,9 +612,10 @@ function settings() {
     control.onchange=()=>fn(control.checked)
     row(key,control)
   }
-  row('appearance',select('appearance',themes,prefs.theme,v=>{
+  row('appearance',select('appearance',['system',...registry.themes.keys()],prefs.theme,v=>{
     prefs.theme=v;configure();hidePanel();settings()
   }))
+  fly.append(button('extensions',extensionPanel,L.extensions,'code'))
   row('font',select('font',['mono','sans','serif'],prefs.font,v=>{prefs.font=v;configure()}))
   row('font_size',select('font_size',[12,13,14,15,16,17,18,20,22,24,28,32],prefs.size,v=>{prefs.size=+v;configure()}))
   row('tab_size',select('tab_size',[2,4,8],prefs.indent,v=>{prefs.indent=+v;configure()}))
@@ -468,7 +624,7 @@ function settings() {
     row('line_ending',select('mobile_ending',['lf','crlf','cr'],ending.value,v=>{ending.value=v;metadata('eol',v)}))
   }
   toggle('numbers',prefs.numbers,v=>{prefs.numbers=v;configure()})
-  fly.append(section(current.lang==='go'?'go_lang':current.lang))
+  fly.append(node('h2','',languageName(current.lang)))
   toggle('wrap',options(current).wrap,v=>mode('wrap',v))
   toggle('spelling',options(current).spellcheck,v=>mode('spellcheck',v))
   fly.append(node('p','hint',L.spell_hint),section('highlights'))
@@ -508,13 +664,13 @@ function actions() {
   }
   line('examples')
   fly.append(section('edit_menu'))
-  for(const key of ['undo','redo','find','go_to','add_cursor','single_cursor','duplicate_line','toggle_comment','indent','outdent','select_all']) line(key)
+  for(const key of ['undo','redo','find','go_to','add_cursor','single_cursor','duplicate_line','toggle_comment','toggle_fold','unfold_all','indent','outdent','select_all']) line(key)
   if(current.lang==='markdown') {
     fly.append(section('markdown'))
     for(const key of ['bold','italic','heading','code','link']) line(key)
   }
   fly.append(section('view_menu'))
-  line('focus');line('settings')
+  line('focus');line('settings');line('extensions',extensionPanel)
   fly.querySelector('.with-label').focus()
 }
 function cancelFind() {
@@ -610,7 +766,7 @@ async function command(key) {
     case 'wrap':return mode('wrap',!options(current).wrap)
     case 'bold':case 'italic':case 'link':case 'code':case 'heading':return format(key)
     default:return cm.execute(({add_cursor:'addCursor',single_cursor:'singleCursor',duplicate_line:'duplicate',
-      toggle_comment:'comment',select_all:'selectAll',indent:'indentMore',outdent:'indentLess'})[key]||key)
+      toggle_fold:'toggleFold',unfold_all:'unfoldAll',toggle_comment:'comment',select_all:'selectAll',indent:'indentMore',outdent:'indentLess'})[key]||key)
   }
 }
 document.addEventListener('pointerdown',e=>{
@@ -653,6 +809,17 @@ ch.onbytes=(method,bytes,part)=>{
   const all=new Uint8Array(message.size)
   let pos=0
   for(const chunk of message.chunks) {all.set(chunk,pos);pos+=chunk.length}
+  if(method==='catalog') {
+    inbound.delete(method)
+    registry.register(catalog,all)
+    return
+  }
+  if(method==='installed') {
+    inbound.delete(method)
+    restorePackages(all)
+    return
+  }
+  if(method==='import') {message.bytes=all;message.chunks=[];return}
   message.text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(all)
   message.chunks=[]
   if(method==='recovery') {
@@ -660,7 +827,7 @@ ch.onbytes=(method,bytes,part)=>{
     let first
     for(const r of JSON.parse(message.text)) {
       const d=add(r.name,r.text,null,false,true)
-      if(dayEditor.languages.includes(r.lang))d.lang=r.lang
+      if(registry.languages.has(r.lang))d.lang=r.lang
       first=first||d
     }
     if(first){activate(first,false);notify('recovered')}
@@ -670,13 +837,14 @@ ch.onrequest=(method,value)=>{
   switch(method) {
     case 'start':
       prefs={...defaults(),...value}
+      refreshExtensions()
       appearance()
       samples()
       root.dataset.ready='true'
       return true
     case 'theme':
       dark=value
-      if(prefs)appearance()
+      if(prefs){appearance();if(current)cm.configure(options(current))}
       return true
     case 'command':command(value);return true
     case 'open':{

@@ -13,6 +13,11 @@ flow:
       id: editor
       script: "String(document.querySelector('.cm-content').spellcheck && document.querySelector('.cm-content').textContent.includes('After the blue hour') && document.querySelectorAll('.tabs .doc').length===3)"
       text: "true"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelectorAll('#syntax option').length>30 && !!document.querySelector('.cm-editor[data-syntax=ready] .day-token'))"
+      text: "true"
+      timeout_secs: 25
   - wait_idle: {}
   - screenshot: writing
   - web_eval:
@@ -34,8 +39,27 @@ flow:
       id: editor
       script: "String(document.querySelectorAll('.day-highlight').length>=2)"
       text: "true"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelectorAll('#appearance option').length>15 && !!document.querySelector('.cm-editor[data-syntax=ready] .day-token'))"
+      text: "true"
+      timeout_secs: 25
   - wait_idle: {}
   - screenshot: highlighting
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('.fly [data-action=extensions]').click();
+        const target=document.documentElement.classList.contains('dark')?'Solarized Dark':'Solarized Light';
+        [...document.querySelectorAll('.results button')].find(b=>b.textContent===target).click(); 'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.documentElement.dataset.theme.startsWith('Solarized') && !!document.querySelector('.cm-editor[data-syntax=ready] .day-token'))"
+      text: "true"
+      timeout_secs: 25
+  - wait_idle: {}
+  - screenshot: extensions
   - web_eval:
       id: editor
       script: |

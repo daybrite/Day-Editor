@@ -29,7 +29,7 @@ jobs:
     secrets: inherit
     with:
       targets: all
-      # Branches need WebChannel from day-piece-webview main. Scheduled runs
+      # Branches exercise the document editor extension API. Scheduled runs
       # check published crates. Tags and promotions always use the release lock.
       day-deps: &deps ${{ (github.ref_type == 'tag' || github.event_name == 'release') && 'release' || inputs.day-main && 'main' || 'auto' }}
       preflight-checks: fmt, clippy, test
@@ -37,7 +37,7 @@ jobs:
         windows-winui: webview2-runtime
       scripts: dayscript/demo.yaml
       target-scripts: |
-        macos-appkit, macos-gtk, macos-qt, linux-gtk, linux-qt, windows-winui: dayscript/files.yaml dayscript/demo.yaml
+        macos-appkit, macos-gtk, macos-qt, linux-gtk, linux-qt, windows-winui: dayscript/files.yaml dayscript/extensions.yaml dayscript/demo.yaml
       themes: light dark
       locales: en
       ios-devices: |
@@ -70,7 +70,7 @@ jobs:
       - name: Verify the release lock stayed unchanged
         if: steps.deps.outputs.mode == 'release'
         run: git diff --exit-code -- Cargo.lock
-      - name: Exercise tabs, recovery, syntax modes and file round trips
+      - name: Exercise tabs, recovery, extensions, syntax modes and file round trips
         run: |
           npm ci --prefix tests
           tests/node_modules/.bin/playwright install --with-deps chromium webkit

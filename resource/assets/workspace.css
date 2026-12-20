@@ -14,14 +14,6 @@
   --keyword:#d3a2ff; --name:#8dbdff; --string:#78dac5; --number:#ffbf86; --selection:#484081;
   --highlight:#755222; --shadow:0 12px 30px #08091755; color-scheme:dark;
 }
-:root[data-theme=sepia] {
-  --paper:#fff9ed;--ink:#443525;--toolbar:#fcf4e4;--panel:#f7efdf;--muted:#786246;--accent:#8a4613;
-  --edge:#e2d4bd;--hover:#eee1cd;--tint:#f2dec0;--active:#f9eedb;--name:#88541c;--selection:#f3ce9a;
-}
-:root[data-theme=forest] {
-  --paper:#112926;--panel:#0d211f;--toolbar:#142e2a;--ink:#e2f9e8;--muted:#9dbdb7;--accent:#89e3c0;
-  --edge:#2d4b45;--hover:#20403b;--active:#193730;--tint:#244a3d;--name:#88dfaf;--selection:#306b57;
-}
 :root[data-font=sans] {--family:var(--sans)}
 :root[data-font=serif] {--family:Georgia,"Iowan Old Style",serif}
 * {box-sizing:border-box}
@@ -35,7 +27,11 @@ svg {width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width
 button[data-action=file_actions] svg {stroke-width:3}
 button:disabled {opacity:.45;cursor:default}
 button:enabled:hover,select:hover {background:var(--hover)}
-button[aria-pressed=true] {color:var(--accent);background:var(--tint)}
+/* Theme focus borders may be translucent. Keep selection labels on the text palette. */
+button[aria-pressed=true],.doc.selected {
+  color:var(--ink);font-weight:650;background:var(--tint);
+  background:color-mix(in srgb,var(--tint) 60%,var(--paper));
+}
 button:focus-visible,input:focus,select:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 button span {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 input[type=text],input[type=number] {width:100%;background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:7px 9px}
@@ -60,7 +56,6 @@ header,.top {height:52px;flex:none;gap:4px}
 .doc [data-lang=rust] svg {color:var(--number)}
 .doc [data-lang=json] svg {color:var(--string)}
 .doc {border-radius:7px;gap:3px}
-.doc.selected {color:var(--accent);background:var(--tint)}
 .doc.selected button[data-action=document] {font-weight:620}
 .shelf .doc {margin:3px 0;min-height:35px}
 .shelf .dot {margin-right:10px}
@@ -93,12 +88,11 @@ main .cm-editor .cm-lineNumbers .cm-gutterElement {display:flex;align-items:cent
 main .cm-editor .cm-line {padding:0 20px}
 main .cm-editor.cm-focused {outline:none}
 main .cm-editor .cm-activeLineGutter {color:var(--accent);font-weight:700}
-main .cm-editor .day-heading {color:var(--accent);letter-spacing:-.025em;font-size:1.12em}
 main .cm-editor .day-highlight {border-radius:3px;background:var(--highlight);color:var(--ink);text-decoration:none}
 footer {height:36px;flex:none;gap:6px;padding:0 10px;background:var(--toolbar);border-top:1px solid var(--edge);font-size:12px;color:var(--muted);overflow:auto;white-space:pre}
 footer>* {flex:none}
 footer .spacer {flex:1}
-footer #syntax {color:var(--accent);font-weight:600}
+footer #syntax {color:var(--ink);font-weight:600}
 footer button.icon {min-height:26px;width:28px}
 footer button svg {height:15px;width:15px}
 footer .stats {margin-left:6px}
@@ -174,3 +168,16 @@ footer .stats {margin-left:6px}
   button[aria-pressed=true],.doc.selected {outline:1px solid Highlight}
 }
 header[aria-busy=true] {box-shadow:inset 0 -2px var(--accent);cursor:progress}
+
+.fly[data-panel=extensions] {width:min(354px,calc(100% - 20px))}
+.fly .pack {padding:10px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;margin-bottom:10px;overflow-wrap:anywhere}
+.fly .pack button {width:auto}
+.fly #filter {position:sticky;top:0;z-index:1}
+.fly .results button {gap:9px;min-height:34px}
+.fly .results button[aria-pressed=true]::after {
+  content:"";flex:none;margin:0 5px 3px auto;width:6px;height:12px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+.fly .results button small {margin-left:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.fly .swatch {display:block;flex:none;width:18px;height:18px;border:2px solid;border-radius:5px}
+.fly #appearance {max-width:60%}

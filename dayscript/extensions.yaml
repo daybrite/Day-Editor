@@ -1,0 +1,76 @@
+# Copyright © The Daybrite Project, SPDX-License-Identifier: MPL-2.0
+# Desktop picker simulation. Create the synthetic grammar in the script's test directory.
+name: extensions
+description: Install, use and remove a standalone TextMate grammar through the native host.
+flow:
+  - wait_for: {id: editor}
+  - web_eval:
+      id: editor
+      script: "document.documentElement.dataset.ready"
+      text: "true"
+      timeout_secs: 60
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('.rail [data-action=new_doc]').click();
+        document.querySelector('.cm-content').focus();
+        document.execCommand('insertText', false, JSON.stringify({
+          scopeName:'source.demoscope', name:'Demo scope',
+          patterns:[{match:'Station', name:'keyword'}]
+        })); 'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').textContent.includes('source.demoscope') && !!document.querySelector('.tabs .selected .dot'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=save]').click();'ok'"
+      text: "ok"
+  - assert_presented: {}
+  - respond: {path: test.tmLanguage.json}
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.tabs .selected span').textContent==='test.tmLanguage.json' && !document.querySelector('.tabs .dot'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('.tabs [data-lang=rust]').click();
+        document.querySelector('header [data-action=settings]').click();
+        document.querySelector('.fly [data-action=extensions]').click();
+        document.querySelector('.fly [data-action=install_extension]').click(); 'ok'
+      text: "ok"
+  - assert_presented: {}
+  - respond: {path: test.tmLanguage.json}
+  - web_eval:
+      id: editor
+      script: "String(!!document.querySelector('#syntax option[value=demoscope]'))"
+      text: "true"
+      timeout_secs: 15
+  - web_eval:
+      id: editor
+      script: |
+        const menu=document.getElementById('syntax');
+        menu.value='demoscope';
+        menu.dispatchEvent(new Event('change'));'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-editor[data-syntax=ready] .day-token')?.textContent==='Station')"
+      text: "true"
+      timeout_secs: 15
+  - web_eval:
+      id: editor
+      script: |
+        [...document.querySelectorAll('.pack')].find(p=>p.textContent.includes('test.tmLanguage.json')).querySelector('[data-action=remove_extension]').click();'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.modal [data-action=remove_extension]').click();'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(!document.querySelector('#syntax option[value=demoscope]') && document.getElementById('syntax').value==='rust')"
+      text: "true"
+      timeout_secs: 15

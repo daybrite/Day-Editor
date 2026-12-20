@@ -18,6 +18,11 @@ day launch -t macos-appkit
 day launch -t web-dom
 ```
 
+This development version needs the extension API in the local
+`day-piece-document-editor` checkout. The registry lock still selects the
+previous API. Use a separate working copy for development builds so the
+release lock stays unchanged.
+
 Day Editor needs a WebView with `WebChannel` support. To reproduce development CI
 in a fresh checkout, run `day patch --main --check` before building. To work on the
 pieces locally, use sibling checkouts of [day-piece-document-editor](https://github.com/daybrite/day-piece-document-editor)
@@ -42,7 +47,7 @@ Day main. Scheduled and manual runs test published dependencies by default.
 Select `day-main` to test Day main on a manual branch run. Version tags and
 release promotions require the unchanged crates.io lock and matching Day CLI.
 
-The shared Day app workflow captures the four walkthrough screens in light and
+The shared Day app workflow captures the five walkthrough screens in light and
 dark themes on every target in Day.toml. The [Day gallery](https://daybrite.dev/gallery/)
 uses the latest full release's screenshot archive and `gallery.json`.
 
@@ -62,11 +67,10 @@ uses the latest full release's screenshot archive and `gallery.json`.
   long-press to use native suggestions. The spelling button toggles the request
   per language. Markdown actions insert heading, emphasis, code and link syntax.
   Focus mode hides the surrounding controls. Markdown is edited as source.
-- **Code** — Pick the language in the status bar. The editor supports Rust, Go,
-  C/C++, Java, JavaScript, TypeScript, Python, JSON, HTML, CSS, SQL, XML and YAML.
+- **Code** — Choose a language from the status bar or search Extensions.
   Alt/Option-click adds cursors. The actions menu includes indentation, comments,
-  line duplication and cursor commands.
-- **Appearance** — Follow the system or select Daylight, Midnight, Sepia or Forest.
+  region folding, line duplication and cursor commands.
+- **Appearance** — Follow the system or select one of the installed palettes.
   Adjust the typeface, size, indentation, line numbers, and per-language wrapping.
   Set keyword and string colors per palette. Highlight names using a case-sensitive
   list separated by commas or spaces. Settings are local to the installation.
@@ -100,6 +104,48 @@ System quit and close interception depend on the window backend. The app does
 not preserve special filesystem metadata such as extended attributes during
 replacement. See [Privacy](PRIVACY.md).
 
+## Language and theme extensions
+
+Open **Editor settings → Extensions**. Filter by name, ID or file suffix.
+Selecting a language applies it to the active tab. Selecting a theme updates
+the workspace and the syntax colors. Try switching `tide.rs` between Solarized
+Light, Monokai and Forest. Use the regular settings to override individual
+colors. The System choice follows Daylight and Midnight.
+
+The offline catalog supplies 36 language modes from 47 grammar scopes and 18
+themes, including Markdown, Rust, Swift, JavaScript, TypeScript, React, Python,
+C/C++, Go, HTML, CSS, JSON, YAML, shell, SQL and Dockerfile. Some scopes
+support embedded content. New files use the best matching filename or suffix
+and otherwise open as plain text. OS-level file associations remain separate.
+
+**Install from file** accepts a standalone TextMate grammar (`.tmLanguage.json`
+or XML plist), a named VS Code color theme (`.json` or `.jsonc`), or a data-only
+ZIP or VSIX with VS Code contributions. Choose a trusted file with a unique
+filename, IDs and scopes. Installing a single theme applies it immediately.
+Use the Installed list to disable, re-enable or remove imported packs.
+Built-in packs ship with the application. Removing a language keeps the text
+and rechecks file associations. Removing the selected theme restores System.
+
+For a quick test save this UTF-8 grammar as `notes.tmLanguage.json`, install
+it and open a `.notes` file containing `TODO` and `DONE`.
+
+```json
+{
+  "name": "Notes",
+  "scopeName": "source.notes",
+  "fileTypes": ["notes"],
+  "patterns": [{"match": "\\b(TODO|DONE)\\b", "name": "keyword.control.notes"}]
+}
+```
+
+Each import is limited to 1 MiB. All imported packs together must fit in
+2 MiB of encoded local preferences, including disabled ones. Native pickers
+use the first chosen file. The app never executes extension scripts. It handles
+a subset of language configurations and workbench colors. A worker or grammar
+failure leaves the text editable. For supported fields, large-document behavior
+and limits see the [component guide](https://github.com/daybrite/day-piece-document-editor#languages-and-themes).
+The catalog is generated in the sibling `day-document-editor-extensions` project.
+
 ## Implementation
 
 [The Rust host](src/lib.rs) installs Day's native menus, file activation, theme
@@ -121,6 +167,7 @@ cargo test --locked
 day lint
 day launch -t macos-appkit --script dayscript/demo.yaml --themes light,dark
 day launch -t macos-appkit --script dayscript/files.yaml
+day launch -t macos-appkit --script dayscript/extensions.yaml
 day build -t web-dom
 npm ci --prefix tests
 tests/node_modules/.bin/playwright install chromium webkit
@@ -130,8 +177,9 @@ DAY_WEB_DRIVER_PLAYWRIGHT=tests node tests/workspace.mjs
 Choose any target from [Day.toml](Day.toml) for the portable [walkthrough](dayscript/demo.yaml).
 It checks Markdown, spelling requests, syntax changes, custom highlighting, search,
 replacement, undo and tab management. Each theme produces writing, highlighting,
-search and metadata screenshots. The [file script](dayscript/files.yaml) uses
-DayScript's simulated desktop file dialogs. The browser tests use synthetic text,
+extensions, search and metadata screenshots. The [file script](dayscript/files.yaml) uses
+DayScript's simulated desktop file dialogs. The [extension script](dayscript/extensions.yaml)
+saves, installs, uses and removes a synthetic grammar through those dialogs. The browser tests use synthetic text,
 exercise all syntax modes and check a byte-for-byte UTF-8 BOM and CRLF round trip.
 These tests do not exercise physical keyboards, screen readers or real spelling
 suggestions. Run scripts with a disposable profile because they change settings.

@@ -14,7 +14,7 @@ for (const engine of [chromium,webkit]) {
     page.setDefaultTimeout(7500)
     const errors=[]
     page.on('pageerror',error=>{console.error(error.message);errors.push(error.message)})
-    await page.route('**/*',async route=>{
+    await page.route(/^https?:/,async route=>{
       const url=new URL(route.request().url())
       const filename=resolve(root,url.pathname==='/'?'index.html':'.'+url.pathname)
       if(url.origin!==origin || !filename.startsWith(root+sep))return route.abort()
@@ -32,8 +32,15 @@ for (const engine of [chromium,webkit]) {
       await click('file_actions')
       await el('.fly [data-action="'+key+'"]').click()
     }
-    await box.waitFor()
+    page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,240))})
+    try { await el('html[data-ready=true] .cm-content').waitFor({timeout:30000}) } catch(e) {
+      console.error((await page.locator('body').innerText()).slice(0,240),page.frames().map(f=>f.url().slice(0,120)))
+      console.error(await el('html').evaluate(h=>[typeof window.dayEditor,typeof window.dayChannel,h.innerText.slice(0,120)]))
+      throw e
+    }
     assert.equal(await box.getAttribute('spellcheck'),'true')
+    await el('.cm-editor[data-syntax=ready] .day-token').first().waitFor()
+    assert.ok(await el('#syntax option').count()>30)
     await click('new_doc')
     await el('#syntax').selectOption('markdown')
     await box.focus()
@@ -118,6 +125,51 @@ for (const engine of [chromium,webkit]) {
     assert.equal(await el('.tabs .selected .dot').count(),0)
     const [file]=await Promise.all([page.waitForEvent('download'),click('save')])
     assert.deepEqual(await readFile(await file.path()),bytes)
+    // A data-only language and color theme supplied by the user.
+    const install=async(name,data)=>{
+      const [dialog]=await Promise.all([page.waitForEvent('filechooser'),click('install_extension')])
+      await dialog.setFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+      await el('.pack').filter({hasText:name}).waitFor()
+    }
+    await menu('extensions')
+    await el('#filter').fill('Swift')
+    assert.equal(await el('.results [data-action=languages]').count(),1)
+    const swift=frame.getByRole('button',{name:'Swift',exact:true})
+    await swift.focus()
+    await swift.press('Enter')
+    assert.equal(await el('#syntax').inputValue(),'swift')
+    assert.equal(await swift.getAttribute('aria-pressed'),'true')
+    assert.equal(await swift.evaluate(b=>document.activeElement===b),true)
+    await el('#filter').fill('Solarized Dark')
+    const solarized=frame.getByRole('button',{name:'Solarized Dark',exact:true})
+    await solarized.click()
+    assert.equal(await solarized.getAttribute('aria-pressed'),'true')
+    await install('sample.tmLanguage.json',{scopeName:'source.testmode',name:'Test mode',
+      fileTypes:['testmode'],patterns:[{match:'Post',name:'keyword.testmode'}]})
+    await install('sample-color-theme.json',{name:'Custom night',type:'dark',
+      colors:{'editor.background':'#123456','editor.foreground':'#efefef'},
+      tokenColors:[{scope:'keyword',settings:{foreground:'#fe7654'}}]})
+    await el('.fly [data-action=close]').click()
+    await el('#syntax').selectOption('testmode')
+    await el('.cm-editor[data-syntax=ready]').waitFor()
+    assert.equal(await el('.day-token').filter({hasText:'Post'}).first().evaluate(t=>getComputedStyle(t).color),'rgb(254, 118, 84)')
+    await page.reload()
+    await el('html[data-ready=true]').waitFor({state:'attached',timeout:30000})
+    assert.equal(await el('html').getAttribute('data-theme'),'Custom night')
+    assert.equal(await el('#syntax option[value=testmode]').count(),1)
+    await menu('extensions')
+    const custom=el('.pack').filter({hasText:'sample.tmLanguage.json'})
+    await custom.locator('input').uncheck()
+    await el('#syntax option[value=testmode]').waitFor({state:'detached'})
+    await custom.locator('input').check()
+    await el('#syntax option[value=testmode]').waitFor({state:'attached'})
+    await custom.getByRole('button',{name:/sample\.tmLanguage\.json/}).click()
+    await el('.modal [data-action=remove_extension]').click()
+    await custom.waitFor({state:'detached'})
+    await el('.fly [data-action=close]').click()
+    await page.reload()
+    await el('html[data-ready=true]').waitFor({state:'attached',timeout:30000})
+    assert.equal(await el('#syntax option[value=testmode]').count(),0)
     assert.deepEqual(errors,[])
     console.log(engine.name(),'tabs, undo, recovery, themes, spelling, all modes, mobile navigation, regex, revert, UTF-8 BOM + CRLF round trip passed')
   } finally {await browser.close()}

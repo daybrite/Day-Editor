@@ -153,19 +153,7 @@ pub fn labels() -> serde_json::Value {
     labels.insert("cr".into(), res::str::cr().format().into());
     labels.insert("plain".into(), res::str::plain().format().into());
     labels.insert("markdown".into(), res::str::markdown().format().into());
-    labels.insert("rust".into(), res::str::rust().format().into());
-    labels.insert("javascript".into(), res::str::javascript().format().into());
-    labels.insert("typescript".into(), res::str::typescript().format().into());
-    labels.insert("html".into(), res::str::html().format().into());
-    labels.insert("css".into(), res::str::css().format().into());
-    labels.insert("python".into(), res::str::python().format().into());
     labels.insert("json".into(), res::str::json().format().into());
-    labels.insert("sql".into(), res::str::sql().format().into());
-    labels.insert("yaml".into(), res::str::yaml().format().into());
-    labels.insert("xml".into(), res::str::xml().format().into());
-    labels.insert("go_lang".into(), res::str::go_lang().format().into());
-    labels.insert("java".into(), res::str::java().format().into());
-    labels.insert("cpp".into(), res::str::cpp().format().into());
     labels.insert("file_name".into(), res::str::file_name().format().into());
     labels.insert("download".into(), res::str::download().format().into());
     labels.insert(
@@ -176,5 +164,43 @@ pub fn labels() -> serde_json::Value {
         "source_files".into(),
         res::str::source_files().format().into(),
     );
+    labels.insert("extensions".into(), res::str::extensions().format().into());
+    labels.insert(
+        "install_extension".into(),
+        res::str::install_extension().format().into(),
+    );
+    labels.insert(
+        "extension_hint".into(),
+        res::str::extension_hint().format().into(),
+    );
+    labels.insert(
+        "extension_error".into(),
+        res::str::extension_error().format().into(),
+    );
+    labels.insert(
+        "storage_error".into(),
+        res::str::storage_error().format().into(),
+    );
+    labels.insert(
+        "syntax_error".into(),
+        res::str::syntax_error().format().into(),
+    );
+    labels.insert(
+        "remove_extension".into(),
+        res::str::remove_extension().format().into(),
+    );
+    labels.insert(
+        "extension_enabled".into(),
+        res::str::extension_enabled().format().into(),
+    );
+    labels.insert("installed".into(), res::str::installed().format().into());
+    labels.insert("languages".into(), res::str::languages().format().into());
+    labels.insert("themes".into(), res::str::themes().format().into());
+    labels.insert("filter".into(), res::str::filter().format().into());
+    labels.insert(
+        "toggle_fold".into(),
+        res::str::toggle_fold().format().into(),
+    );
+    labels.insert("unfold_all".into(), res::str::unfold_all().format().into());
     serde_json::Value::Object(labels)
 }
