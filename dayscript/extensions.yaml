@@ -13,16 +13,31 @@ flow:
       id: editor
       script: |
         document.querySelector('.rail [data-action=new_doc]').click();
-        document.querySelector('.cm-content').focus();
-        document.execCommand('insertText', false, JSON.stringify({
+        const syntax=document.getElementById('syntax');
+        syntax.value='json';
+        syntax.dispatchEvent(new Event('change'));'ok'
+      text: "ok"
+  # Paste literal JSON through CodeMirror. Native editing commands in a
+  # spell-checked text field can apply platform text substitutions.
+  - web_eval:
+      id: editor
+      script: |
+        const box=document.querySelector('.cm-content');
+        const clipboardData=new DataTransfer();
+        window.fixtureGrammar=JSON.stringify({
           scopeName:'source.demoscope', name:'Demo scope',
           patterns:[{match:'Station', name:'keyword'}]
-        })); 'ok'
+        });
+        clipboardData.setData('text/plain',window.fixtureGrammar);
+        box.focus();
+        box.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData}));'ok'
       text: "ok"
   - web_eval:
       id: editor
-      script: "String(document.querySelector('.cm-content').textContent.includes('source.demoscope') && !!document.querySelector('.tabs .selected .dot'))"
-      text: "true"
+      script: |
+        const actual=document.querySelector('.cm-content').textContent;
+        actual===window.fixtureGrammar && document.querySelector('.tabs .selected .dot') ? 'ready' : actual
+      text: "ready"
   - web_eval:
       id: editor
       script: "document.querySelector('.rail [data-action=save]').click();'ok'"
@@ -31,8 +46,12 @@ flow:
   - respond: {path: test.tmLanguage.json}
   - web_eval:
       id: editor
-      script: "String(document.querySelector('.tabs .selected span').textContent==='test.tmLanguage.json' && !document.querySelector('.tabs .dot'))"
+      script: |
+        String(document.querySelector('header').getAttribute('aria-busy')==='false' &&
+          document.querySelector('.tabs .selected span').textContent==='test.tmLanguage.json' &&
+          !document.querySelector('.tabs .selected .dot'))
       text: "true"
+      timeout_secs: 15
   - web_eval:
       id: editor
       script: |
@@ -45,8 +64,12 @@ flow:
   - respond: {path: test.tmLanguage.json}
   - web_eval:
       id: editor
-      script: "String(!!document.querySelector('#syntax option[value=demoscope]'))"
-      text: "true"
+      script: |
+        const busy=document.querySelector('header').getAttribute('aria-busy');
+        const pack=[...document.querySelectorAll('.pack')].find(p=>p.textContent.includes('test.tmLanguage.json'));
+        busy==='false' && pack && document.querySelector('#syntax option[value=demoscope]')
+          ? 'installed' : JSON.stringify({busy,pack:!!pack,notice:document.querySelector('.notice').textContent})
+      text: "installed"
       timeout_secs: 15
   - web_eval:
       id: editor
