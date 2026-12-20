@@ -1,0 +1,49 @@
+# The Day project manifest: https://daybrite.dev/docs/reference/cli#the-conventional-project
+# `name` and `version` come from Cargo.toml.
+schema = 1
+
+[app]
+id = "dev.daybrite.editor"
+title = "Day Editor"
+build = 1
+targets = ["macos-appkit", "macos-gtk", "macos-qt", "ios-uikit", "android-material", "harmony-arkui", "linux-gtk", "linux-qt", "windows-winui", "web-dom"]
+
+# The window's size and minimum size in points, for every platform with resizable windows.
+[window]
+width = 1136
+height = 756
+min_width = 320
+min_height = 400
+
+# Report which element ids the dayscripts reach: https://daybrite.dev/docs/how-to/dayscript
+[dayscript.coverage]
+enabled = true
+
+# Offer Open With without claiming the user's default application.
+[[file_types]]
+extensions = ["txt", "log"]
+mime_types = ["text/plain"]
+apple_uti = "public.plain-text"
+name = "plain"
+role = "editor"
+
+[[file_types]]
+extensions = ["md", "markdown"]
+mime_types = ["text/markdown"]
+apple_uti = "net.daringfireball.markdown"
+name = "markdown"
+role = "editor"
+
+[[file_types]]
+extensions = ["json"]
+mime_types = ["application/json"]
+apple_uti = "public.json"
+name = "json"
+role = "editor"
+
+[[file_types]]
+extensions = ["rs", "js", "ts", "py", "java", "go", "c", "cpp", "h", "css", "sql", "yaml", "yml"]
+mime_types = ["text/x-rust", "text/javascript", "text/x-python", "text/css", "application/yaml", "application/sql"]
+apple_uti = "public.source-code"
+name = "source_files"
+role = "editor"

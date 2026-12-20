@@ -1,0 +1,11 @@
+host = "https://daybrite.github.io/Day-Editor"
+locales = ["en", "fr"]
+default-platform = "web"
+default-theme = "system"
+accent-color = "#5743D8"
+show-store-badges = false
+show-source-link = true
+footer = "© {year} The Daybrite Project · MPL-2.0"
+
+[gallery]
+include-targets = ["macos-gtk", "macos-qt"]

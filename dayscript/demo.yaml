@@ -1,0 +1,102 @@
+# Copyright © The Daybrite Project, SPDX-License-Identifier: MPL-2.0
+# All edits are to bundled samples or transient drafts. No system dialogs required.
+name: editor
+description: Compose in Markdown, navigate a Rust document, personalize syntax colors and edit a draft.
+flow:
+  - wait_for: {id: editor}
+  - web_eval:
+      id: editor
+      script: "document.documentElement.dataset.ready"
+      text: "true"
+      timeout_secs: 60
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').spellcheck && document.querySelector('.cm-content').textContent.includes('After the blue hour') && document.querySelectorAll('.tabs .doc').length===3)"
+      text: "true"
+  - wait_idle: {}
+  - screenshot: writing
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.tabs [data-lang=rust]').click(); 'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(!document.querySelector('.cm-content').spellcheck && document.querySelector('.cm-content').textContent.includes('Station'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('header [data-action=settings]').click();
+        const field=document.getElementById('highlights');
+        field.value='Station, height';field.dispatchEvent(new Event('input'));'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelectorAll('.day-highlight').length>=2)"
+      text: "true"
+  - wait_idle: {}
+  - screenshot: highlighting
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('.fly [data-action=close]').click();
+        document.querySelector('header [data-action=find]').click();
+        const query=document.getElementById('find');
+        query.value='Station';query.dispatchEvent(new Event('input'));
+        document.querySelector('.findbar [data-action=next]').click();'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.matches').textContent.endsWith('3'))"
+      text: "true"
+  - wait_idle: {}
+  - screenshot: search
+  - web_eval:
+      id: editor
+      script: |
+        document.getElementById('replace').value='Gauge';
+        document.querySelector('.findbar [data-action=replace_all]').click();'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').textContent.includes('struct Gauge') && !!document.querySelector('.tabs .dot'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=undo]').click(); 'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').textContent.includes('struct Station') && !document.querySelector('.tabs .dot'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: |
+        document.querySelector('.findbar [data-action=close]').click();
+        document.querySelector('header [data-action=settings]').click();
+        document.querySelector('[data-action=reset]').click();
+        document.querySelector('.fly [data-action=close]').click();
+        document.querySelector('.tabs [data-lang=json]').click(); 'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').textContent.includes('North Point') && document.getElementById('syntax').value==='json')"
+      text: "true"
+  - wait_idle: {}
+  - screenshot: metadata
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=new_doc]').click();'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelectorAll('.tabs .doc').length===4 && document.querySelector('.cm-content').spellcheck)"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.tabs .selected [data-action=close]').click();'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "document.querySelectorAll('.tabs .doc').length"
+      text: "3"

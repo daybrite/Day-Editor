@@ -1,0 +1,77 @@
+# Copyright © The Daybrite Project, SPDX-License-Identifier: MPL-2.0
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  pull_request:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      day-main:
+        description: Test Day's main branch
+        type: boolean
+        default: false
+  schedule:
+    - cron: "35 4 * * *"
+      timezone: America/New_York
+permissions:
+  contents: read
+jobs:
+  app:
+    uses: daybrite/actions/.github/workflows/dayapp.yml@v1
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    secrets: inherit
+    with:
+      targets: all
+      # Branches need WebChannel from day-piece-webview main. Scheduled runs
+      # check published crates. Tags and promotions always use the release lock.
+      day-deps: &deps ${{ (github.ref_type == 'tag' || github.event_name == 'release') && 'release' || inputs.day-main && 'main' || 'auto' }}
+      preflight-checks: fmt, clippy, test
+      target-packages: |
+        windows-winui: webview2-runtime
+      scripts: dayscript/demo.yaml
+      target-scripts: |
+        macos-appkit, macos-gtk, macos-qt, linux-gtk, linux-qt, windows-winui: dayscript/files.yaml dayscript/demo.yaml
+      themes: light dark
+      locales: en
+      ios-devices: |
+        device=iPhone * Pro, orientation=portrait, slug=phone
+      android-devices: |
+        device=pixel, os=36, orientation=portrait, slug=phone
+      app-id: dev.daybrite.editor
+      deploy-web: true
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - id: deps
+        uses: daybrite/actions/.github/actions/day-deps@v1
+        with:
+          day-deps: *deps
+      - uses: daybrite/actions/.github/actions/setup-day-cli@v1
+        with:
+          version: ${{ steps.deps.outputs.cli }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build the web application
+        run: |
+          "$DAY_BIN" lint
+          "$DAY_BIN" build -t web-dom
+      - name: Verify the release lock stayed unchanged
+        if: steps.deps.outputs.mode == 'release'
+        run: git diff --exit-code -- Cargo.lock
+      - name: Exercise tabs, recovery, syntax modes and file round trips
+        run: |
+          npm ci --prefix tests
+          tests/node_modules/.bin/playwright install --with-deps chromium webkit
+          DAY_WEB_DRIVER_PLAYWRIGHT=tests node tests/workspace.mjs

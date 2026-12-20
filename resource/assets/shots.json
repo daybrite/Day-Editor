@@ -1,0 +1,13 @@
+{
+  "collection": "After the blue hour",
+  "location": "North Point",
+  "lens": "35 mm",
+  "aperture": 8,
+  "tripod": true,
+  "frames": [
+    { "time": "19:02", "seconds": 2, "iso": 200 },
+    { "time": "19:05", "seconds": 4, "iso": 160 },
+    { "time": "19:08", "seconds": 8, "iso": 100 }
+  ],
+  "tags": ["coast", "long exposure", "september"]
+}

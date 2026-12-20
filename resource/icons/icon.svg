@@ -1,0 +1,10 @@
+<!-- Copyright © The Daybrite Project, SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#8565fa"/><stop offset="1" stop-color="#3d30b9"/></linearGradient></defs>
+<g id="day:background"><rect width="1024" height="1024" fill="url(#sky)"/></g>
+<g id="day:foreground">
+<path d="M211 294 Q211 193 312 193 H632 Q705 193 705 267 V756 Q705 831 632 831 H312 Q211 831 211 730Z" fill="white"/>
+<path d="M310 336 H550 M310 442 H451 M310 697 H405" stroke="#8270eb" stroke-width="43" stroke-linecap="round"/>
+<path d="M459 704 L481 546 762 265 Q806 221 851 266 L885 300 Q916 334 877 373 L600 652Z" stroke="#4634bd" stroke-width="31" fill="#ffcc7c" stroke-linejoin="round"/>
+<path d="M709 322 L820 433 M481 546 L600 652" stroke="#4634bd" stroke-width="31"/>
+</g></svg>

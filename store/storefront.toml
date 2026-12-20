@@ -1,0 +1,26 @@
+# Copyright © The Daybrite Project, SPDX-License-Identifier: CC-BY-SA-4.0
+[storefront.metadata]
+name = "Day Editor"
+privacy-url = "https://github.com/daybrite/Day-Editor/blob/main/PRIVACY.md"
+subtitle = "Write prose and code"
+short = "Draft Markdown, edit code and find your way around long documents."
+description = """
+Write a post with spell checking, jump between headings, or work through source files in tabs.
+Pick a palette, change the font and highlight the names that matter in your document.
+Find and replace with regular expressions, or edit repeated text with multiple cursors.
+"""
+keywords = ["text", "markdown", "editor", "writing", "code", "syntax"]
+release-notes = "An offline editor for plain text, Markdown and code with configurable highlighting."
+
+[storefront.metadata.fr]
+name = "Day Editor"
+privacy-url = "https://github.com/daybrite/Day-Editor/blob/main/PRIVACY.md"
+subtitle = "Rédaction et programmation"
+short = "Rédigez en Markdown et parcourez vos fichiers de code dans des onglets."
+description = """
+Rédigez un article avec le correcteur système, naviguez entre les titres ou ouvrez plusieurs fichiers de code.
+Choisissez une palette et une police, puis surlignez les mots qui vous intéressent.
+Remplacez du texte avec des expressions régulières ou utilisez plusieurs curseurs.
+"""
+keywords = ["texte", "markdown", "éditeur", "écriture", "code"]
+release-notes = "Un éditeur hors ligne pour le texte brut, le Markdown et le code."

@@ -1,0 +1,60 @@
+# Copyright © The Daybrite Project, SPDX-License-Identifier: MPL-2.0
+# DayScript's picker stages this synthetic file under the test directory.
+name: files
+description: Save and reopen a UTF-8 sample, change the line endings, and exercise the unsaved-document prompt.
+flow:
+  - wait_for: {id: editor}
+  - web_eval:
+      id: editor
+      script: "document.documentElement.dataset.ready"
+      text: "true"
+      timeout_secs: 60
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=save]').click();'ok'"
+      text: "ok"
+  - assert_presented: {}
+  - respond: {path: day-editor-sample.md}
+  - web_eval:
+      id: editor
+      script: "document.querySelector('header').getAttribute('aria-busy')==='false' && document.querySelector('.tabs .selected span').textContent"
+      text: day-editor-sample.md
+      timeout_secs: 15
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.tabs .selected [data-action=close]').click(); 'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "document.querySelectorAll('.tabs .doc').length"
+      text: "2"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.rail [data-action=open]').click(); 'ok'"
+      text: "ok"
+  - assert_presented: {}
+  - respond: {path: day-editor-sample.md}
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('.cm-content').textContent.includes('After the blue hour') && document.getElementById('syntax').value==='markdown')"
+      text: "true"
+      timeout_secs: 15
+  - web_eval:
+      id: editor
+      script: |
+        const end=document.getElementById('line_ending');end.value='crlf';end.dispatchEvent(new Event('change'));
+        document.querySelector('.tabs .selected [data-action=close]').click();'ok'
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(!!document.querySelector('.overlay:not([hidden]) button[data-action=cancel]'))"
+      text: "true"
+  - web_eval:
+      id: editor
+      script: "document.querySelector('.modal button[data-action=cancel]').click();document.querySelector('.rail [data-action=save]').click();'ok'"
+      text: "ok"
+  - web_eval:
+      id: editor
+      script: "String(document.querySelector('header').getAttribute('aria-busy')==='false' && !document.querySelector('.tabs .dot') && document.getElementById('line_ending').value==='crlf')"
+      text: "true"
+      timeout_secs: 15
