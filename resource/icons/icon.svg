@@ -1,10 +1,20 @@
 <!-- Copyright © The Daybrite Project, SPDX-License-Identifier: CC-BY-SA-4.0 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#8565fa"/><stop offset="1" stop-color="#3d30b9"/></linearGradient></defs>
-<g id="day:background"><rect width="1024" height="1024" fill="url(#sky)"/></g>
+<!-- Gold Nib: a polished fountain-pen nib -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#4a1d6b"/><stop offset="1" stop-color="#170824"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1bd"/><stop offset=".5" stop-color="#f1bf4c"/><stop offset="1" stop-color="#c2832a"/></linearGradient>
+</defs>
+<rect id="day:background" width="1024" height="1024" fill="url(#bg)"/>
 <g id="day:foreground">
-<path d="M211 294 Q211 193 312 193 H632 Q705 193 705 267 V756 Q705 831 632 831 H312 Q211 831 211 730Z" fill="white"/>
-<path d="M310 336 H550 M310 442 H451 M310 697 H405" stroke="#8270eb" stroke-width="43" stroke-linecap="round"/>
-<path d="M459 704 L481 546 762 265 Q806 221 851 266 L885 300 Q916 334 877 373 L600 652Z" stroke="#4634bd" stroke-width="31" fill="#ffcc7c" stroke-linejoin="round"/>
-<path d="M709 322 L820 433 M481 546 L600 652" stroke="#4634bd" stroke-width="31"/>
-</g></svg>
+<path d="M512 836 L382 548 C356 490 366 420 410 376 L410 236 Q410 214 432 214 H592 Q614 214 614 236 L614 376 C658 420 668 490 642 548 Z" fill="#0a0310" opacity=".4" transform="translate(0 18)"/>
+<path d="M512 836 L382 548 C356 490 366 420 410 376 L410 236 Q410 214 432 214 H592 Q614 214 614 236 L614 376 C658 420 668 490 642 548 Z" fill="url(#gold)"/>
+<path d="M512 214 H592 Q614 214 614 236 L614 376 C658 420 668 490 642 548 L512 836 Z" fill="#5a2a00" opacity=".16"/>
+<rect x="410" y="350" width="204" height="22" fill="#6b3b06" opacity=".35"/>
+<circle cx="512" cy="486" r="32" fill="#2a0f3d"/>
+<path d="M512 520 V804" stroke="#2a0f3d" stroke-width="14" stroke-linecap="round"/>
+</g>
+<g id="day:monochrome" display="none" fill="#fff">
+<path fill-rule="evenodd" d="M512 836 L382 548 C356 490 366 420 410 376 L410 236 Q410 214 432 214 H592 Q614 214 614 236 L614 376 C658 420 668 490 642 548 Z M480 486 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M505 524 h14 v290 h-14 z"/>
+</g>
+</svg>

@@ -194,8 +194,10 @@ function list() {
       b.dataset.lang=d.lang
       if(d===current) b.setAttribute('aria-current','page')
       row.append(b)
-      if(d.dirty) row.append(label(node('i','dot'),L.unsaved))
-      if(dest===tabs) row.append(button('close',()=>closeDoc(d)))
+      // A bare <i> has no role, so screen readers drop its aria-label without one.
+      if(d.dirty) {const dot=label(node('i','dot'),L.unsaved);dot.setAttribute('role','img');row.append(dot)}
+      // Every tab has a close button: name the document it closes.
+      if(dest===tabs) row.append(label(button('close',()=>closeDoc(d)),L.close+' · '+d.name))
       dest.append(row)
     }
   }
