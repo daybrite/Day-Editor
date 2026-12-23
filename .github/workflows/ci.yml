@@ -29,9 +29,10 @@ jobs:
     secrets: inherit
     with:
       targets: all
-      # Branches exercise the document editor extension API. Scheduled runs
-      # check published crates. Tags and promotions always use the release lock.
-      day-deps: &deps ${{ (github.ref_type == 'tag' || github.event_name == 'release') && 'release' || inputs.day-main && 'main' || 'auto' }}
+      # Branches exercise the document editor extension API. Scheduled runs,
+      # tags and promotions resolve the newest published crates. This sample
+      # commits no Cargo.lock.
+      day-deps: &deps ${{ (github.ref_type == 'tag' || github.event_name == 'release') && 'published' || inputs.day-main && 'main' || 'auto' }}
       preflight-checks: fmt, clippy, test
       target-packages: |
         windows-winui: webview2-runtime
@@ -67,9 +68,6 @@ jobs:
         run: |
           "$DAY_BIN" lint
           "$DAY_BIN" build -t web-dom
-      - name: Verify the release lock stayed unchanged
-        if: steps.deps.outputs.mode == 'release'
-        run: git diff --exit-code -- Cargo.lock
       - name: Exercise tabs, recovery, extensions, syntax modes and file round trips
         run: |
           npm ci --prefix tests

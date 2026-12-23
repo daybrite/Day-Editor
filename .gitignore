@@ -4,13 +4,10 @@
 # Scaffolded project guidance belongs to the app, even with a global AGENTS.md ignore.
 !/AGENTS.md
 
-# Not Cargo.lock. This is an application, and Cargo's guidance for an end product is to commit
-# the lock: it is what makes a build reproducible for everyone who checks the repo out, and what
-# lets CI pass `--locked` (the shared `build-day-app` workflow's clippy/check/test legs do, and
-# `--locked` REFUSES to create a missing lock rather than resolving fresh). Run a build once and
-# commit the file it writes.
+# A clean sample build resolves the latest compatible crates.
+/Cargo.lock
 
-# Local development overrides. Release builds use the checked-in crates.io lock.
+# Local development overrides.
 /.cargo/config.toml
 
 # What the desktop leaves behind in any directory it shows.

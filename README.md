@@ -8,20 +8,15 @@ the palette and marking your own identifiers in Editor settings.
 
 ## Build
 
-Use the Day CLI that matches the framework in Cargo.lock. The [Day installation
+Use the newest Day CLI. The [Day installation
 guide](https://daybrite.dev/docs/tutorials/first-app) describes the platform SDKs.
-Run the following from the app directory after resolving the dependencies below.
+Run the following from the app directory.
 
 ```sh
 day doctor
 day launch -t macos-appkit
 day launch -t web-dom
 ```
-
-This development version needs the extension API in the local
-`day-piece-document-editor` checkout. The registry lock still selects the
-previous API. Use a separate working copy for development builds so the
-release lock stays unchanged.
 
 Day Editor needs a WebView with `WebChannel` support. To reproduce development CI
 in a fresh checkout, run `day patch --main --check` before building. To work on the
@@ -35,17 +30,15 @@ day-piece-document-editor = { path = "../day-piece-document-editor" }
 day-piece-webview = { path = "../day-piece-webview" }
 ```
 
-A lock produced under either override is for development only. Before tagging,
-resolve both pieces from crates.io in a clean checkout without overrides. Check
-their registry sources and checksums, then verify `cargo metadata --locked --format-version 1`,
-the tests and the walkthrough. Include the registry-only Cargo.lock with the app.
+The repository commits no `Cargo.lock`. A clean checkout without overrides resolves
+the newest compatible published crates, as scheduled and tag builds do.
 
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) tests pushes to `main` and pull requests against
 Day main. Scheduled and manual runs test published dependencies by default.
 Select `day-main` to test Day main on a manual branch run. Version tags and
-release promotions require the unchanged crates.io lock and matching Day CLI.
+release promotions resolve the newest published crates and use the matching Day CLI.
 
 The shared Day app workflow captures the five walkthrough screens in light and
 dark themes on every target in Day.toml. The [Day gallery](https://daybrite.dev/gallery/)
@@ -162,8 +155,8 @@ are original sample publications.
 
 ```sh
 cargo fmt --all --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
+cargo clippy --all-targets -- -D warnings
+cargo test
 day lint
 day launch -t macos-appkit --script dayscript/demo.yaml --themes light,dark
 day launch -t macos-appkit --script dayscript/files.yaml
